@@ -50,6 +50,7 @@ namespace {
 constexpr auto kSubSuperMultiplier = 0.75;
 
 QString Custom;
+QString CustomMonospace;
 
 } // namespace
 
@@ -60,6 +61,10 @@ const QString &SystemFontTag() {
 
 void SetCustomFont(const QString &font) {
 	Custom = font;
+}
+
+void SetCustomMonospaceFont(const QString &font) {
+	CustomMonospace = font;
 }
 
 namespace internal {
@@ -323,7 +328,8 @@ struct Metrics {
 [[nodiscard]] FontResolveResult ResolveFont(
 		const QString &family,
 		FontFlags flags,
-		int size) {
+		int size,
+		const QString &monospaceFamily) {
 	auto font = QFont(QFont().family());
 
 	const auto monospace = (flags & FontFlag::Monospace) != 0;
@@ -333,7 +339,11 @@ struct Metrics {
 			|| (family.isEmpty() && FontSmoothingDisabled()));
 	const auto overriden = !monospace && !system && !family.isEmpty();
 	if (monospace) {
-		font.setFamily(MonospaceFont());
+		font.setFamily(monospaceFamily.isEmpty()
+			? MonospaceFont()
+			: (monospaceFamily == SystemFontTag())
+			? SystemMonospaceFont()
+			: monospaceFamily);
 	} else if (system) {
 	} else if (overriden) {
 		font.setFamily(family);
@@ -538,7 +548,8 @@ void Font::init(
 				ResolveFont(
 					family ? FontFamilies[family] : Custom,
 					flags,
-					size),
+					size,
+					CustomMonospace),
 				modified)).first;
 		QtFontsKeys.emplace(QtFontKey(i->second->data.f), key);
 	}
@@ -557,7 +568,7 @@ QString FontData::elided(
 }
 
 OwnedFont::OwnedFont(const QString &custom, FontFlags flags, int size)
-: _data(ResolveFont(custom, flags, size), nullptr) {
+: _data(ResolveFont(custom, flags, size, custom), nullptr) {
 	_font._data = &_data;
 }
 
