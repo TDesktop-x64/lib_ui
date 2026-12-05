@@ -20,8 +20,10 @@
 namespace style {
 
 [[nodiscard]] const QString &SystemFontTag();
-void SetCustomFont(const QString &font);
-void SetCustomMonospaceFont(const QString &font);
+void SetCustomFont(const QString &font, const QString &styleName = {});
+void SetCustomMonospaceFont(
+	const QString &font,
+	const QString &styleName = {});
 
 enum class FontFlag : uchar {
 	Bold       = 0x01,
@@ -176,7 +178,11 @@ inline Font::operator const QFont &() const {
 
 class OwnedFont final {
 public:
-	OwnedFont(const QString &custom, FontFlags flags, int size);
+	OwnedFont(
+		const QString &custom,
+		FontFlags flags,
+		int size,
+		const QString &styleName = {});
 	OwnedFont(const OwnedFont &other)
 	: _data(other._data) {
 		_font._data = &_data;
